@@ -1,0 +1,152 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Identity Helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() == 'lite59412@gmail.com';
+    }
+
+    function isOwner(gymId) {
+      return isSignedIn() && request.auth.uid == gymId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // ---- Global App Config (APK link, pricing, commissions) ----
+    // Public read so ?ref=SELLER_ID APK Download Landing works on any device before login.
+    match /appConfig/{docId} {
+      allow get: if docId == 'settings';
+      allow list: if false;
+      allow write: if docId == 'settings' && isAdmin();
+    }
+
+    // ---- Gyms Root Docs (branding, QR, Gmail lock, trial/paid status, referral attribution) ----
+    match /gyms/{gymId} {
+      allow get: if isValidId(gymId) && (isOwner(gymId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(gymId) && (isOwner(gymId) || isAdmin())
+        && (
+          isAdmin() ||
+          (
+            request.resource.data.planType in ['trial', null] &&
+            request.resource.data.subscriptionStatus in ['trial', null]
+          )
+        );
+      allow update: if isValidId(gymId) && (
+        isAdmin() ||
+        (
+          isOwner(gymId) &&
+          // Gym owners cannot self-activate paid plans or alter another owner's email binding
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'planType',
+            'subscriptionStatus',
+            'expiryDate',
+            'trialStartDate'
+          ])
+        )
+      );
+      allow delete: if isAdmin();
+
+      // ---- Owner-locked Gym Subcollections ----
+      match /members/{memberId} {
+        allow read, write: if isValidId(gymId) && isValidId(memberId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /payments/{paymentId} {
+        allow read, write: if isValidId(gymId) && isValidId(paymentId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /leads/{leadId} {
+        allow read, write: if isValidId(gymId) && isValidId(leadId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /plans/{planId} {
+        allow read, write: if isValidId(gymId) && isValidId(planId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /trainers/{trainerId} {
+        allow read, write: if isValidId(gymId) && isValidId(trainerId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /staff/{staffId} {
+        allow read, write: if isValidId(gymId) && isValidId(staffId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /attendance/{attendanceId} {
+        allow read, write: if isValidId(gymId) && isValidId(attendanceId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /ptAssignments/{ptId} {
+        allow read, write: if isValidId(gymId) && isValidId(ptId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /salaryPayments/{salaryPaymentId} {
+        allow read, write: if isValidId(gymId) && isValidId(salaryPaymentId) && (isOwner(gymId) || isAdmin());
+      }
+
+      match /templates/{templateId} {
+        allow read, write: if isValidId(gymId) && isValidId(templateId) && (isOwner(gymId) || isAdmin());
+      }
+
+      // Notices: owner reads & marks as read; Super Admin creates/manages notices
+      match /notices/{noticeId} {
+        allow get, list: if isValidId(gymId) && (isOwner(gymId) || isAdmin());
+        allow create: if isValidId(gymId) && isValidId(noticeId) && (
+          isAdmin() ||
+          (isOwner(gymId) && noticeId == ('notice-welcome-' + gymId))
+        );
+        allow update: if isValidId(gymId) && isValidId(noticeId) && (
+          isAdmin() ||
+          (isOwner(gymId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ---- Affiliate Sellers ----
+    // Public read of seller profile for ?ref=CODE landing page & referral code verification.
+    // Anyone may only increment totalInstalls by +1; all financial/status edits require Admin.
+    match /sellers/{sellerId} {
+      allow get, list: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalInstalls', 'updatedAt']) &&
+        request.resource.data.totalInstalls == resource.data.totalInstalls + 1
+      );
+    }
+
+    // ---- Seller Sales & Commissions ----
+    match /sellerSales/{saleId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ---- Seller Withdrawals ----
+    match /withdrawals/{withdrawalId} {
+      allow get, list: if isAdmin() || isSignedIn();
+      allow create: if isValidId(withdrawalId) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.amount is number &&
+        request.resource.data.amount > 0 &&
+        request.resource.data.sellerId is string &&
+        request.resource.data.sellerId.size() >= 2 &&
+        request.resource.data.keys().hasAll(['sellerId', 'amount', 'status', 'requestedAt']);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

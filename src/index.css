@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-obsidian: #0B0D11;
+  --color-surface: #151921;
+  --color-surface-elevated: #1D222D;
+  --color-lime-pulse: #A3E635;
+  --color-emerald-paid: #22C55E;
+  --color-amber-warn: #F59E0B;
+  --color-crimson-due: #EF4444;
+}
+
+@layer base {
+  html {
+    background-color: #0B0D11;
+    color: #F4F5F7;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #0B0D11;
+    color: #F4F5F7;
+    min-height: 100dvh;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* Pre-softened GPU-free radial glow background (0 blur filter cost = 60fps everywhere) */
+.bg-gym-ambient {
+  background:
+    radial-gradient(620px circle at 12% 4%, rgba(163, 230, 53, 0.14), transparent 58%),
+    radial-gradient(680px circle at 92% 94%, rgba(34, 197, 94, 0.12), transparent 60%),
+    radial-gradient(500px circle at 50% 45%, rgba(30, 38, 52, 0.35), transparent 70%);
+}
+
+/* Subtle athletic dark grid overlay */
+.bg-gym-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Ultra-fast elevated obsidian card (no expensive per-card backdrop-filter blur!) */
+.gym-card {
+  background-color: rgba(22, 26, 34, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 160ms ease,
+              background-color 160ms ease;
+}
+
+.gym-card:hover {
+  border-color: rgba(163, 230, 53, 0.28);
+  background-color: rgba(26, 31, 41, 0.96);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.smooth-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/* ---- Snappy 60/120fps GPU-compositor-only animations ---- */
+@keyframes sheet-up {
+  from {
+    transform: translate3d(0, 20px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translate3d(-50%, 14px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes view-enter {
+  from {
+    transform: translate3d(0, 8px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes card-rise {
+  from {
+    transform: translate3d(0, 10px, 0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-toast-in {
+  animation: toast-in 170ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-view-enter {
+  animation: view-enter 190ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-card-rise {
+  animation: card-rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-bar-grow {
+  transform-origin: left center;
+  animation: bar-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 20ms; }
+.stagger-2 { animation-delay: 45ms; }
+.stagger-3 { animation-delay: 70ms; }
+.stagger-4 { animation-delay: 95ms; }
+.stagger-5 { animation-delay: 120ms; }
+.stagger-6 { animation-delay: 145ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area, .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #0f1115 !important;
+    padding: 24px !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

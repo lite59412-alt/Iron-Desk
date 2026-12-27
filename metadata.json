@@ -1,0 +1,6 @@
+{
+  "name": "IronDesk Gym Manager",
+  "description": "Mobile-first B2B gym management app for Indian gym owners with fee reminders, digital receipts, leads, trainer attendance, PT commissions, and workout/diet plan templates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
