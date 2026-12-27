@@ -319,10 +319,18 @@ export function buildSellerReferralUrl(
   appVersion?: string,
 ): string {
   const code = referralCode.trim().toUpperCase();
+  const isLocal =
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    (window.location.origin.includes('localhost') ||
+      window.location.origin.includes('127.0.0.1') ||
+      window.location.origin.startsWith('capacitor://'));
+
   const origin =
-    typeof window !== 'undefined' && window.location?.origin
+    typeof window !== 'undefined' && window.location?.origin && !isLocal
       ? window.location.origin
-      : 'https://irondesk.app';
+      : 'https://beamish-pudding-b10b60.netlify.app';
+
   const params = new URLSearchParams();
   params.set('ref', code);
   const safeApk = normalizeApkUrl(apkDownloadUrl);
