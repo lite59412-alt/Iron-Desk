@@ -90,6 +90,7 @@ function GymAppShell() {
   const isOnMainTabs =
     authReady &&
     isOwnerAuthenticated &&
+    !subscriptionHealth.isExpired &&
     !adminViewOpen &&
     !sellerViewOpen &&
     !sellerLoginOpen &&
@@ -294,6 +295,27 @@ function GymAppShell() {
     );
   }
 
+  // 6) STRICT HARD LOCK: Trial/Subscription expired -> block entire app & force Paywall screen
+  if (subscriptionHealth.isExpired && !isAdminAuthenticated) {
+    return (
+      <div className="relative min-h-dvh bg-[#0B0D11] text-[#F4F5F7] overflow-x-clip">
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          <img
+            src={gymBgImg}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.18]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0D11]/85 via-[#0B0D11]/80 to-[#0B0D11]" />
+        </div>
+        <div className="relative z-10">
+          <PaywallModal />
+        </div>
+        {appUpdateElement}
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-dvh bg-[#0B0D11] text-[#F4F5F7] flex overflow-x-clip">
       {/* Crisp moody dark gym interior background (Vite-bundled, GPU-friendly) */}
@@ -414,7 +436,7 @@ function GymAppShell() {
           </div>
         )}
 
-        {/* Global Read-Only Mode strip when subscription is expired */}
+        {/* Global Read-Only Mode strip (fallback) */}
         {subscriptionHealth.isExpired && readOnlyMode && (
           <div className="mx-4 lg:mx-8 mt-3 px-4 py-2.5 rounded-xl bg-[#EF4444]/12 border border-[#EF4444]/35 flex items-center justify-between gap-3 no-print">
             <div className="flex items-center gap-2 min-w-0 text-xs text-[#F4F5F7] font-semibold">
@@ -485,104 +507,4 @@ function GymAppShell() {
                   resetDrawersTrigger={resetDrawersTrigger}
                   onConvertToMember={handleConvertLead}
                 />
-              )}
-              {activeTab === 'staff' && <StaffView />}
-              {activeTab === 'tools' && (
-                <ToolsView
-                  onOpenAuth={() => setAuthSheetOpen(true)}
-                  sectionTrigger={toolsSectionTrigger}
-                />
-              )}
-            </div>
-          )}
-        </main>
-      </div>
-
-      {/* Fixed Bottom Navigation Bar (5 clean tabs, mobile only) */}
-      <nav
-        aria-label="Bottom navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#101319]/96 border-t border-white/8 pb-safe no-print"
-      >
-        <div className="grid grid-cols-5 items-center h-15">
-          {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
-            const active = activeTab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleTabChange(key)}
-                className={`h-full flex flex-col items-center justify-center gap-1 transition-all active:scale-90 ${
-                  active ? 'text-[#A3E635]' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="text-[11px] font-semibold leading-none">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Monthly Collection History (Current + Past Months) */}
-      <CollectionHistoryView
-        open={collectionHistoryOpen}
-        onClose={() => setCollectionHistoryOpen(false)}
-        onOpenReceipt={setActiveReceipt}
-      />
-
-      {/* Branded Receipt Drawer */}
-      <ReceiptDrawer
-        payment={activeReceipt}
-        gym={gymProfile}
-        onClose={() => setActiveReceipt(null)}
-        onDownloaded={() => showToast('Receipt image saved.')}
-      />
-
-      {/* Fee Reminder Preview Drawer with QR Code */}
-      <FeeReminderDrawer
-        member={reminderMember}
-        gym={gymProfile}
-        onClose={() => setReminderMember(null)}
-        onOpenPaymentSettings={handleOpenPaymentSettings}
-        onToast={showToast}
-      />
-
-      {/* New Member Joining Notice Drawer */}
-      <JoiningNoticeDrawer
-        member={joiningNotice?.member || null}
-        payment={joiningNotice?.payment || null}
-        gym={gymProfile}
-        isNewJoin={joiningNotice?.isNewJoin}
-        onClose={() => setJoiningNotice(null)}
-        onViewReceipt={setActiveReceipt}
-      />
-
-      {/* Cloud Sync / Auth Sheet */}
-      <AuthSheet open={authSheetOpen} onClose={() => setAuthSheetOpen(false)} />
-
-      {/* Admin Notices Drawer */}
-      <NoticesDrawer />
-
-      {/* Subscription Paywall / Upgrade Modal */}
-      <PaywallModal />
-
-      {/* In-App Update Checker Modal */}
-      {appUpdateElement}
-
-      {/* Toast Notifications */}
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
-    </div>
-  );
-}
-
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <GymProvider>
-        <SubscriptionProvider>
-          <GymAppShell />
-        </SubscriptionProvider>
-      </GymProvider>
-    </ErrorBoundary>
-  );
-}
+    
